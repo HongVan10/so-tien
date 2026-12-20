@@ -95,6 +95,7 @@ html,body{margin:0}[hidden]{display:none!important}
   --c-dau:#F2C95E;--p-dau:#FFF3CC;
   --c-chi:#F4A3BE;--p-chi:#FDE6EE;
   --c-lam:#6CCFCB;--p-lam:#DDF6F4;
+  --c-dx:#8FA6D6;--p-dx:#E4EBF8;
   --k-an:#FFB38A;--k-xang:#8CC6F2;--k-hd:#F2C95E;--k-ms:#B3A3F7;--k-khac:#C5CFDB;
   --b-no1:#FF9F6E;--b-no2:#FFBC94;--b-no3:#FFD6BC;--b-no4:#FFE8D9;
   --tsan:#8CC6F2;--doan:#FFF2C2;--doan-line:#F0D27A;
@@ -120,6 +121,7 @@ html,body{margin:0}[hidden]{display:none!important}
   --c-dau:#E3B840;--p-dau:#F7E9B8;
   --c-chi:#E8968F;--p-chi:#F8DDD8;
   --c-lam:#B391C6;--p-lam:#ECE0F2;
+  --c-dx:#7F93B8;--p-dx:#DFE5F0;
   --k-an:#E39A63;--k-xang:#74B2C0;--k-hd:#E3B840;--k-ms:#B391C6;--k-khac:#C4B595;
   --b-no1:#D27A45;--b-no2:#E29D70;--b-no3:#EDC1A0;--b-no4:#F6DEC9;
   --tsan:#74B2C0;--doan:#FBEBB5;--doan-line:#DDB955;
@@ -154,6 +156,7 @@ html,body{margin:0}[hidden]{display:none!important}
 .sum[data-c="dau"]{--hero-bg:var(--p-dau)}
 .sum[data-c="chi"]{--hero-bg:var(--p-chi)}
 .sum[data-c="lam"]{--hero-bg:var(--p-lam)}
+.sum[data-c="dx"]{--hero-bg:var(--p-dx)}
 *,*::before,*::after{box-sizing:border-box}
 body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.45;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
 body.lock{overflow:hidden}
@@ -485,11 +488,11 @@ table.sk{width:100%;border-collapse:collapse;table-layout:fixed;font-size:13px}
 (function(){
 let DAU='07/11/2026', XN_CHI=[], XN_THU=[], NHA_DA_CHI=0;
 const MINUS='−';
-const TABS=[['tong','Tổng quan'],['chi','Chi tiêu'],['tien','Tiền'],['vay','Cho vay'],['no','Công nợ'],['lai','Lãi'],['xay','Xây nhà'],['dau','Đầu tư'],['lam','Làm ăn'],['so','Lịch sử']];
-const NHOM={tien:'Tiền',vay:'Cho vay',no:'Nợ',lam:'Làm ăn'};
+const TABS=[['tong','Tổng quan'],['chi','Chi tiêu'],['tien','Tiền'],['vay','Cho vay'],['no','Công nợ'],['lai','Lãi'],['xay','Xây nhà'],['dau','Đầu tư'],['lam','Làm ăn'],['dx','Dầu · Phí'],['so','Lịch sử']];
+const NHOM={tien:'Tiền',vay:'Cho vay',no:'Nợ',lam:'Làm ăn',xe:'Dầu · Phí'};
 const NO_SH=['var(--b-no1)','var(--b-no2)','var(--b-no3)','var(--b-no4)'];
 const THU=['Chủ nhật','Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy'];
-const S={acc:[],dat:[],lam:[],log:[],lastTien:(()=>{try{return localStorage.getItem('st-last')||'vcb';}catch(e){return 'vcb';}})(),view:'tong',selTien:'vcb',selNo:'nh',chiThang:null,coVd:false,vd:[]};
+const S={acc:[],dat:[],lam:[],xe:[],log:[],lastTien:(()=>{try{return localStorage.getItem('st-last')||'vcb';}catch(e){return 'vcb';}})(),view:'tong',selTien:'vcb',selNo:'nh',chiThang:null,coVd:false,vd:[]};
 let seq=0, tt=null, tay={}, pk=null, D=null, FM=null;
 const $=s=>document.querySelector(s);
 const sheet=$('#sheet'), ov=$('#ov'), cau=$('#cau'), docEl=$('#doc'), luu=$('#luu');
@@ -682,6 +685,7 @@ function noiDung(e,a){
   if(e.loai==='chinh')return 'Chỉnh số dư';
   const n=nameOf, g=e.ghichu?' · '+e.ghichu:'';
   if(e.lam)return lamTen(e.lam)+g;
+  if(e.xe)return DXL[dxLoai(e)]+' '+xeTen(e.xe)+g;
   switch(e.viec){
     case 'xai':return e.ghichu||'Xài';
     case 'vao':return e.ghichu||'Tiền vào';
@@ -719,7 +723,7 @@ function doanLoai(t){
   return 'khac';
 }
 const loaiOf=e=>e.nhom||doanLoai(e.ghichu);
-const chiAll=()=>[...S.log.filter(e=>e.loai==='chuyen'&&e.viec==='xai'&&!e.lam),...(S.coVd?S.vd:[])];
+const chiAll=()=>[...S.log.filter(e=>e.loai==='chuyen'&&e.viec==='xai'&&!e.lam&&!e.xe),...(S.coVd?S.vd:[])];
 function vChi(T){
   const all=chiAll(), today=isoToday(), mNow=today.slice(0,7);
   const tong=f=>all.filter(f).reduce((s,e)=>s+e.tien,0);
@@ -983,14 +987,15 @@ function openLam(id){
   const xo=$('#lXoa');if(xo)xo.addEventListener('click',()=>{S.lam=S.lam.filter(l=>l.id!==id);closeSheet();render();toast('Đã xoá');});
   showSheet();
 }
-function doiTenLam(id){
-  const x=S.lam.find(l=>l.id===id);if(!x)return;
-  sheet.innerHTML=`<div class="sh-h"><h2>Đổi tên</h2><span class="tag">Làm ăn</span></div>
+const doiTenLam=id=>doiTen(S.lam,id,'Làm ăn',openLam);
+function doiTen(ds,id,tag,quay){
+  const x=ds.find(l=>l.id===id);if(!x)return;
+  sheet.innerHTML=`<div class="sh-h"><h2>Đổi tên</h2><span class="tag">${tag}</span></div>
     <div class="fld"><label for="nTen">Tên</label><input id="nTen" autocomplete="off" enterkeyhint="done" value="${esc(x.ten)}"></div>
     <div class="acts"><button type="button" class="btn ghost" data-close>Đóng</button><button type="button" class="btn pri" id="nLuu" disabled>Lưu</button></div>`;
   const inp=$('#nTen');
-  const duoc=()=>{const ten=inp.value.trim(), k=bo(ten).trim();return !!ten&&ten!==x.ten&&!S.lam.some(l=>l.id!==id&&bo(l.ten).trim()===k);};
-  const save=()=>{if(!duoc())return;x.ten=inp.value.trim();render();sauThaoTac();openLam(id);toast('Đã lưu');};
+  const duoc=()=>{const ten=inp.value.trim(), k=bo(ten).trim();return !!ten&&ten!==x.ten&&!ds.some(l=>l.id!==id&&bo(l.ten).trim()===k);};
+  const save=()=>{if(!duoc())return;x.ten=inp.value.trim();render();sauThaoTac();quay(id);toast('Đã lưu');};
   inp.addEventListener('input',()=>{$('#nLuu').disabled=!duoc();});
   inp.addEventListener('keydown',e=>{if(e.key==='Enter')save();});
   $('#nLuu').addEventListener('click',save);
@@ -1018,10 +1023,83 @@ function themLam(lam){
     S.lastLam=id;if(get(st.tk).nhom==='tien')S.lastTien=st.tk;
   }});
 }
+/* ---------- Tab: Dầu · Phí — what the buses cost on the road: fuel and road fees, one entry per payment: which bus,
+   fuel or road fee, how much, paid from which account. Entries are ordinary spending (viec xai) tagged xe:<bus id> and
+   dxl:'dau'|'phi', so the account and the overall total move with them, but they stay out of personal spending. ---------- */
+const DXL={dau:'Dầu',phi:'Phí đường'};
+const dxLoai=e=>e.dxl==='phi'?'phi':'dau';
+const xeTen=id=>(S.xe.find(x=>x.id===id)||{ten:'?'}).ten;
+const dxE=id=>S.log.filter(e=>e.loai==='chuyen'&&e.xe&&(id==null||e.xe===id));
+const dxCong=(es,mm,l)=>es.reduce((s,e)=>s+((!mm||e.ngay.startsWith(mm))&&(!l||dxLoai(e)===l)?e.tien:0),0);
+const dxTk=()=>[...tienL(),...S.acc.filter(a=>a.the)];
+const dxMau=e=>dxLoai(e)==='phi'?'var(--c-dau)':'var(--c-dx)';
+function vDx(){
+  const all=dxE(), mNow=isoToday().slice(0,7);
+  const months=[...new Set(all.map(e=>e.ngay.slice(0,7)).concat([mNow]))].sort().slice(-6);
+  if(!months.includes(S.dxThang))S.dxThang=mNow;
+  const sel=S.dxThang, th='Tháng '+(+sel.slice(5)), ofSel=all.filter(e=>e.ngay.startsWith(sel)), tot=dxCong(ofSel), prev=months[months.indexOf(sel)-1];
+  const cards=S.xe.map(x=>{
+    const es=all.filter(e=>e.xe===x.id);
+    return `<button type="button" class="loan" data-xe="${x.id}"><span class="loan-a"><span>${esc(x.ten)}</span><b>${fmt(dxCong(es,sel))}</b></span><span class="trio"><span><small>Dầu</small><b>${fmt(dxCong(es,sel,'dau'))}</b></span><span><small>Phí đường</small><b>${fmt(dxCong(es,sel,'phi'))}</b></span><span><small>Tổng</small><b>${fmt(dxCong(es))}</b></span></span></button>`;
+  }).join('');
+  const maxM=Math.max(1,...months.map(mm=>dxCong(all,mm)));
+  const bars=months.map(mm=>{const v=dxCong(all,mm);return `<button type="button" class="mb${mm===sel?' on':''}" data-dxthang="${mm}"><span class="mb-v">${v?shortU(v):'0'}</span><span class="mb-bar"><i style="height:${(v/maxM*100).toFixed(1)}%"></i></span><span class="mb-t">T${+mm.slice(5)}</span></button>`;}).join('');
+  const days=new Map();
+  [...ofSel].sort((a,b)=>b.ngay.localeCompare(a.ngay)||b.ts-a.ts).forEach(e=>{if(!days.has(e.ngay))days.set(e.ngay,[]);days.get(e.ngay).push(e);});
+  const row=e=>`<button type="button" class="item" data-log="${e.id}"><i class="sw" style="background:${dxMau(e)}"></i><span class="lg-main"><span class="nm">${DXL[dxLoai(e)]} · ${esc(xeTen(e.xe))}</span><span class="note">${[e.ghichu,'từ '+nameOf(e.tu)].filter(Boolean).map(esc).join(' · ')}</span></span><span class="v">${fmt(e.tien)}</span></button>`;
+  const dayHTML=[...days].map(([d,arr])=>`<div class="day"><div class="day-h"><span>${dayLabel(d)}</span><b>${fmt(dxCong(arr))}</b></div><div class="card">${arr.map(row).join('')}</div></div>`).join('');
+  return `<section class="sum" data-c="dx"><div class="sum-top"><span class="hero-lbl">Dầu · Phí đường · ${th}</span>${plus('dx')}</div><div class="sum-num">${fmt(tot)}</div>
+      <div class="sum-sub"><span>Dầu</span><b>${fmt(dxCong(ofSel,null,'dau'))}</b></div>
+      <div class="sum-sub"><span>Phí đường</span><b>${fmt(dxCong(ofSel,null,'phi'))}</b></div>
+      ${prev?`<div class="sum-sub"><span>Tháng ${+prev.slice(5)}</span><b>${fmt(dxCong(all,prev))}</b></div>`:''}
+      <div class="sum-sub"><span>Tổng</span><b>${fmt(dxCong(all))}</b></div></section>
+    <section class="sec"><div class="card">${cards}<button type="button" class="item add" data-add="xe">+ Thêm xe</button></div></section>
+    ${all.length?`<section class="sec"><div class="sec-h"><span>Theo tháng</span></div><div class="card"><div class="mbars">${bars}</div></div></section>`:''}
+    ${dayHTML?`<section class="sec"><div class="sec-h"><span>Từng lần</span><b>${fmt(tot)}</b></div>${dayHTML}</section>`:''}`;
+}
+function openXe(id){
+  const x=S.xe.find(l=>l.id===id);if(!x)return;
+  const es=dxE(id).sort((a,b)=>b.ngay.localeCompare(a.ngay)||b.ts-a.ts), mNow=isoToday().slice(0,7), th='Tháng '+(+mNow.slice(5));
+  const body=es.map(e=>`<tr data-log="${e.id}"><td class="d">${dmy(e.ngay).slice(0,5)}</td><td>${esc([DXL[dxLoai(e)],e.ghichu].filter(Boolean).join(' · '))}</td><td class="r">${fmt(e.tien)}</td><td class="r">${esc(nameOf(e.tu))}</td></tr>`).join('');
+  sheet.innerHTML=`<div class="sh-h"><h2>${esc(x.ten)}</h2><button type="button" class="pen" id="xTen" aria-label="Đổi tên"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button><span class="tag">Dầu · Phí</span></div>
+    <div class="big">${fmt(dxCong(es))}</div>
+    <div class="kvs"><div class="kv"><span>Dầu ${th.toLowerCase()}</span><b>${fmt(dxCong(es,mNow,'dau'))}</b></div><div class="kv"><span>Phí đường ${th.toLowerCase()}</span><b>${fmt(dxCong(es,mNow,'phi'))}</b></div></div>
+    ${body?`<div class="mini"><table class="sk"><colgroup><col class="c-d"><col><col class="c-t"><col class="c-c"></colgroup><thead><tr><th>Ngày</th><th>Khoản</th><th class="r">Tiền</th><th class="r">Lấy từ</th></tr></thead><tbody>${body}</tbody></table></div>`:`<div class="sk-acts"><button type="button" class="lnk" id="xXoa">Xoá</button></div>`}
+    <div class="acts"><button type="button" class="btn ghost" data-close>Đóng</button><button type="button" class="btn pri" id="xGhi">Ghi</button></div>`;
+  sheet.querySelectorAll('tr[data-log]').forEach(tr=>tr.addEventListener('click',()=>openLog(tr.dataset.log)));
+  $('#xGhi').addEventListener('click',()=>themDx(id));
+  $('#xTen').addEventListener('click',()=>doiTen(S.xe,id,'Dầu · Phí',openXe));
+  const xo=$('#xXoa');if(xo)xo.addEventListener('click',()=>{S.xe=S.xe.filter(l=>l.id!==id);closeSheet();render();toast('Đã xoá');});
+  showSheet();
+}
+function themXeMoi(ten){
+  const k=bo(ten).trim(), co=S.xe.find(x=>bo(x.ten).trim()===k);if(co)return co.id;
+  const id='x'+uid();S.xe.push({id,ten});return id;
+}
+function themDx(xe){
+  const goi=xe||(S.xe.some(x=>x.id===S.lastXe)?S.lastXe:S.xe.length===1?S.xe[0].id:null);
+  let tk=null;try{tk=localStorage.getItem('st-dx-tk');}catch(e){}
+  if(!dxTk().some(a=>a.id===tk))tk=S.lastTien;
+  moForm({title:'Dầu · Phí đường',st:{l:'dau',xe:goi,tk},f:[
+    {t:'seg',k:'l',opts:[['dau','Dầu'],['phi','Phí đường']]},
+    {t:'chips',k:'xe',lbl:'Xe',list:()=>S.xe,moi:'xe'},
+    {t:'tien',id:'fdTien',lbl:'Số tiền'},
+    {t:'chips',k:'tk',lbl:'Lấy từ',list:dxTk},
+    {t:'text',id:'fdGhi',lbl:'Ghi chú'},
+    {t:'date',id:'fdNgay',lbl:'Ngày'}
+  ],
+  ok:(st,v)=>v.fdTien>0&&!!st.xe&&!!st.tk,
+  save:(st,v)=>{
+    const id=String(st.xe).startsWith('moi:')?themXeMoi(st.xe.slice(4)):st.xe;
+    addLog(vanTat({viec:'xai',tu:st.tk,toi:'chi',xe:id,dxl:st.l,ngay:v.fdNgay,tien:v.fdTien,ghichu:v.fdGhi}));
+    S.lastXe=id;try{localStorage.setItem('st-dx-tk',st.tk);}catch(e){}
+  }});
+}
 function moTa(e){
   if(e.loai==='chinh')return {t:'Chỉnh số dư',s:nameOf(e.acc)};
   const n=nameOf;
   if(e.lam)return e.viec==='vao'?{t:'Thu · '+lamTen(e.lam),s:'vào '+n(e.toi)}:{t:'Chi · '+lamTen(e.lam),s:'từ '+n(e.tu)};
+  if(e.xe)return {t:DXL[dxLoai(e)]+' · '+xeTen(e.xe),s:'từ '+n(e.tu)};
   switch(e.viec){
     case 'xai':return {t:'Xài',s:n(e.tu)};
     case 'vao':return {t:'Tiền vào',s:n(e.toi)};
@@ -1059,7 +1137,7 @@ function render(){
   const T=totals();
   tabsEl.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.v===S.view));
   if(trangThai!=='san'){$('#view').innerHTML=trangThai==='khoa'?KHOA_HTML:`<div class="cho">${TRANG[trangThai]}${trangThai==='cham'?'<button type="button" class="lnk" data-mo-lai>Thử lại</button>':''}</div>`;return;}
-  const V={tong:vTong,chi:vChi,tien:T=>vSaoKe('tien',T),vay:vVay,no:T=>vSaoKe('no',T),lai:vLai,xay:vXay,dau:vDau,lam:vLam,so:soHTML};
+  const V={tong:vTong,chi:vChi,tien:T=>vSaoKe('tien',T),vay:vVay,no:T=>vSaoKe('no',T),lai:vLai,xay:vXay,dau:vDau,lam:vLam,dx:vDx,so:soHTML};
   $('#view').innerHTML=V[S.view](T);
 }
 function moTab(v){
@@ -1130,7 +1208,7 @@ function openAdd(nhom){
     <div class="fld"><label for="nTen">Tên</label><input id="nTen" autocomplete="off" enterkeyhint="done"></div>
     <div class="acts"><button type="button" class="btn ghost" data-close>Đóng</button><button type="button" class="btn pri" id="nLuu" disabled>Lưu</button></div>`;
   const inp=$('#nTen');
-  const save=()=>{const ten=inp.value.trim();if(!ten)return;if(nhom==='lam')themLamMoi(ten);else themAcc(ten,nhom);closeSheet();render();toast('Đã thêm');};
+  const save=()=>{const ten=inp.value.trim();if(!ten)return;if(nhom==='lam')themLamMoi(ten);else if(nhom==='xe')themXeMoi(ten);else themAcc(ten,nhom);closeSheet();render();toast('Đã thêm');};
   inp.addEventListener('input',()=>{$('#nLuu').disabled=!inp.value.trim();});
   inp.addEventListener('keydown',e=>{if(e.key==='Enter')save();});
   $('#nLuu').addEventListener('click',save);
@@ -1156,23 +1234,25 @@ function openLog(id){
 /* Edit a recorded entry in place: amount, money account(s), note, date. It keeps its Mã, so the sheet row is rewritten.
    A business entry can also switch between Chi and Thu, with the account it came from / went into. */
 function suaDong(e){
-  const chinh=e.loai==='chinh', laTien=id=>!!(get(id)&&get(id).nhom==='tien'), lam=!chinh&&!!e.lam;
-  const coTu=!chinh&&!lam&&laTien(e.tu), coToi=!chinh&&!lam&&laTien(e.toi);
+  const chinh=e.loai==='chinh', laTien=id=>!!(get(id)&&get(id).nhom==='tien'), lam=!chinh&&!!e.lam, dx=!chinh&&!!e.xe;
+  const coTu=!chinh&&!lam&&!dx&&laTien(e.tu), coToi=!chinh&&!lam&&!dx&&laTien(e.toi);
   const dat=e.viec==='muadat'?S.dat.find(d=>d.ten===e.ghichu&&d.gia===e.tien):null;
   const thu=e.viec==='vao', tkL=st=>st.loai==='chi'?[...tienL(),...S.acc.filter(a=>a.the)]:tienL();
-  moForm({title:'Sửa · '+esc(lam?lamTen(e.lam):moTa(e).t),st:{tu:coTu?e.tu:null,toi:coToi?e.toi:null,loai:thu?'thu':'chi',tk:lam?(thu?e.toi:e.tu):null},f:[
+  moForm({title:'Sửa · '+esc(lam?lamTen(e.lam):moTa(e).t),st:{tu:coTu?e.tu:null,toi:coToi?e.toi:null,loai:thu?'thu':'chi',tk:lam?(thu?e.toi:e.tu):dx?e.tu:null,xe:dx?e.xe:null,l:dx?dxLoai(e):null},f:[
     ...(lam?[{t:'seg',k:'loai',opts:[['chi','Chi'],['thu','Thu']]}]:[]),
     {t:'tien',id:'feTien',lbl:chinh?'Chênh lệch':'Số tiền',val:fmt(chinh?Math.abs(e.chenh):e.tien)},
     ...(lam?[{t:'chips',k:'tk',lbl:st=>st.loai==='chi'?'Lấy từ':'Vào',list:tkL}]:[]),
+    ...(dx?[{t:'seg',k:'l',opts:[['dau','Dầu'],['phi','Phí đường']]},{t:'chips',k:'xe',lbl:'Xe',list:()=>S.xe},{t:'chips',k:'tk',lbl:'Lấy từ',list:dxTk}]:[]),
     ...(coTu?[{t:'chips',k:'tu',lbl:'Từ',list:()=>tienL()}]:[]),
     ...(coToi?[{t:'chips',k:'toi',lbl:'Vào',list:()=>tienL()}]:[]),
     {t:'text',id:'feGhi',lbl:'Ghi chú',val:e.ghichu||''},
     {t:'date',id:'feNgay',lbl:'Ngày',val:e.ngay}
   ],
-  ok:(st,v)=>v.feTien>0&&(!coTu||!!st.tu)&&(!coToi||!!st.toi)&&!(coTu&&coToi&&st.tu===st.toi)&&(!lam||!!st.tk),
+  ok:(st,v)=>v.feTien>0&&(!coTu||!!st.tu)&&(!coToi||!!st.toi)&&!(coTu&&coToi&&st.tu===st.toi)&&(!lam||!!st.tk)&&(!dx||(!!st.tk&&!!st.xe)),
   save:(st,v)=>{
     if(chinh)e.chenh=(e.chenh<0?-1:1)*v.feTien;else e.tien=v.feTien;
     if(lam)Object.assign(e,st.loai==='chi'?{viec:'xai',tu:st.tk,toi:'chi'}:{viec:'vao',tu:'thu',toi:st.tk});
+    if(dx)Object.assign(e,{tu:st.tk,xe:st.xe,dxl:st.l});
     if(coTu)e.tu=st.tu;
     if(coToi)e.toi=st.toi;
     if(v.feGhi||!dat)e.ghichu=v.feGhi;
@@ -1432,7 +1512,7 @@ function datNhac(a){
   save:(st,v)=>{a.nhacLai=st.kieu==='bao'?{theoBao:true}:{tien:v.fqTien,ngay:+v.fqNgay};}
   });
 }
-const THEM={chi:themChi,xay:themXay,vay:themVay,tien:themTien,no:themNo,dau:themDau,lam:()=>themLam()};
+const THEM={chi:themChi,xay:themXay,vay:themVay,tien:themTien,no:themNo,dau:themDau,lam:()=>themLam(),dx:()=>themDx()};
 
 /* ---------- A photo of a bank notice, a transfer or a bill: read on the phone itself, then open the form filled in ---------- */
 const OCR_JS='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
@@ -1742,6 +1822,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!ov.hidden)closeShe
 document.querySelector('.wrap').addEventListener('click',e=>{
   const th=e.target.closest('[data-them]');if(th&&THEM[th.dataset.them]){THEM[th.dataset.them]();return;}
   const tg=e.target.closest('[data-thang]');if(tg){S.chiThang=tg.dataset.thang;render();return;}
+  const dxTh=e.target.closest('[data-dxthang]');if(dxTh){S.dxThang=dxTh.dataset.dxthang;render();return;}
   const gt=e.target.closest('[data-go-thang]');if(gt){S.chiThang=gt.dataset.goThang;moTab('chi');return;}
   const nh=e.target.closest('[data-nhac]');if(nh&&NHAC[+nh.dataset.nhac]){NHAC[+nh.dataset.nhac].act();return;}
   const nl=e.target.closest('[data-nhaclai]');if(nl){datNhac(get(nl.dataset.nhaclai));return;}
@@ -1759,6 +1840,7 @@ document.querySelector('.wrap').addEventListener('click',e=>{
   const su=e.target.closest('[data-sua]');if(su){openAcc(su.dataset.sua);return;}
   const dt=e.target.closest('[data-dat]');if(dt){openDat(+dt.dataset.dat);return;}
   const lm=e.target.closest('[data-lam]');if(lm){openLam(lm.dataset.lam);return;}
+  const dxXe=e.target.closest('[data-xe]');if(dxXe){openXe(dxXe.dataset.xe);return;}
   const it=e.target.closest('[data-acc]');if(it){openAcc(it.dataset.acc);return;}
   const ad=e.target.closest('[data-add]');if(ad){openAdd(ad.dataset.add);return;}
   const lg=e.target.closest('[data-log]');if(lg)openLog(lg.dataset.log);
@@ -1829,7 +1911,7 @@ let THE_HE=0; // bumps on every local change, so a read that was in flight acros
 function day(op){THE_HE++;HANG.push(op);luuHang();guiHang();}
 function apCfg(d){
   const c=JSON.parse(JSON.stringify(d));
-  S.acc=c.acc||[];S.dat=c.dat||[];S.lam=c.lam||[];XN_CHI=c.xnChi||[];XN_THU=c.xnThu||[];
+  S.acc=c.acc||[];S.dat=c.dat||[];S.lam=c.lam||[];S.xe=c.xe||[];XN_CHI=c.xnChi||[];XN_THU=c.xnThu||[];
   NHA_DA_CHI=XN_CHI.reduce((s,r)=>s+r.v,0);
   if(c.dau)DAU=dmy(c.dau);
   NOI=c.noi&&c.noi.ct?c.noi:{ct:{}};
@@ -1839,12 +1921,12 @@ function apHang(){
   for(const op of HANG){
     if(op.op==='ghi'){S.log=S.log.filter(z=>z.id!==op.id);S.log.push(Object.assign({},op.data,{id:op.id}));}
     else if(op.op==='xoa')S.log=S.log.filter(z=>z.id!==op.id);
-    else if(op.op==='cfg'){const c=JSON.parse(JSON.stringify(op.data));if(c.acc)S.acc=c.acc;if(c.dat&&!TAB_CU)S.dat=c.dat;if(c.noi)NOI=c.noi;if(c.lam)S.lam=c.lam;}
+    else if(op.op==='cfg'){const c=JSON.parse(JSON.stringify(op.data));if(c.acc)S.acc=c.acc;if(c.dat&&!TAB_CU)S.dat=c.dat;if(c.noi)NOI=c.noi;if(c.lam)S.lam=c.lam;if(c.xe)S.xe=c.xe;}
   }
 }
 function luuCfg(){
   if(!DB||trangThai!=='san')return;
-  const now=JSON.stringify({acc:S.acc,dat:S.dat.map(({_r,...d})=>d),noi:NOI,lam:S.lam});
+  const now=JSON.stringify({acc:S.acc,dat:S.dat.map(({_r,...d})=>d),noi:NOI,lam:S.lam,xe:S.xe});
   if(now===cfgDaLuu)return;
   cfgDaLuu=now;
   day({op:'cfg',data:JSON.parse(now)});
@@ -1955,7 +2037,7 @@ async function tai(lanDau){
     daTai=sig;DB=true;
     if(r.cfg){
       apCfg(r.cfg);CFG_DAU=r.cfg.dau||'';
-      cfgDaLuu=JSON.stringify({acc:S.acc,dat:S.dat,noi:NOI,lam:S.lam});
+      cfgDaLuu=JSON.stringify({acc:S.acc,dat:S.dat,noi:NOI,lam:S.lam,xe:S.xe});
       const coTab=r.tabs&&r.tabs[TAB_SO];
       if(coTab)docTabCu(r.tabs);else TAB_CU=null;
       S.log=coTab?tronSo(r.tabs[TAB_SO]):(r.log||[]);
@@ -2190,7 +2272,34 @@ function capNhatLam(){
   HANG=HANG.filter(o=>o===dangOp||!(o.op==='dat'&&o.tab===TAB_LAM));
   day({op:'dat',tab:TAB_LAM,xoa:true,values:v,dong:{hang:1},kieu});
 }
-function sauDoi(){capNhatNgay();capNhatLam();ghiTabCu();}
+/* "Dầu · Phí" tab, written whole by the app like "Làm ăn": each month by bus with fuel and road fees, and to its right
+   every payment. The monthly table keeps its columns to itself, so each of them holds one kind of value and a CSV read
+   of the tab (the phone widget) gets every number. */
+const TAB_DX='Dầu · Phí';
+const cotA1=c=>{let s='';for(c++;c>0;c=Math.floor((c-1)/26))s=String.fromCharCode(65+(c-1)%26)+s;return s;};
+function capNhatDx(){
+  if(trangThai!=='san')return;
+  const es=dxE().sort((a,b)=>(a.ngay||'').localeCompare(b.ngay||'')||(a.ts||0)-(b.ts||0));
+  if(!S.xe.length&&!es.length)return;
+  const months=[...new Set(es.map(e=>e.ngay.slice(0,7)))].sort().reverse(), n=S.xe.length;
+  const o=(mm,id,l)=>dxCong(id==null?es:es.filter(e=>e.xe===id),mm,l);
+  const trai=[['Tháng',...S.xe.map(x=>x.ten),'Dầu','Phí đường','Tổng'],
+    ...months.map(mm=>[mm.slice(5)+'/'+mm.slice(0,4),...S.xe.map(x=>o(mm,x.id)),o(mm,null,'dau'),o(mm,null,'phi'),o(mm,null)]),
+    ['Tổng',...S.xe.map(x=>o(null,x.id)),o(null,null,'dau'),o(null,null,'phi'),o(null,null)]];
+  const phai=[['Ngày','Xe','Khoản','Số tiền','Lấy từ','Ghi chú'],...es.map(e=>[dmy(e.ngay),xeTen(e.xe),DXL[dxLoai(e)],e.tien,nameOf(e.tu),e.ghichu||''])];
+  const wt=n+4, c2=wt+1, cao=Math.max(trai.length,phai.length);
+  const v=Array.from({length:cao},(_,i)=>[...(trai[i]||Array(wt).fill('')),'',...phai[i]||Array(6).fill('')]);
+  const sig=JSON.stringify(v);
+  let cu='';try{cu=localStorage.getItem('st-dx')||'';}catch(e){}
+  if(sig===cu)return;
+  try{localStorage.setItem('st-dx',sig);}catch(e){}
+  const rt=trai.length, L=cotA1, cT=L(wt-1), cN=L(c2), cTien=L(c2+3);
+  const kieu=[{a1:'A1:'+cT+'1',dam:true},{a1:'A2:A'+rt,so:'@'},{a1:'B2:'+cT+rt,so:'#,##0'},{a1:'A'+rt+':'+cT+rt,dam:true},{a1:cN+'1:'+L(c2+5)+'1',dam:true}];
+  if(es.length)kieu.push({a1:cN+'2:'+L(c2+1)+(es.length+1),so:'@'},{a1:cTien+'2:'+cTien+(es.length+1),so:'#,##0'});
+  HANG=HANG.filter(q=>q===dangOp||!(q.op==='dat'&&q.tab===TAB_DX));
+  day({op:'dat',tab:TAB_DX,xoa:true,values:v,dong:{hang:1},kieu});
+}
+function sauDoi(){capNhatNgay();capNhatLam();capNhatDx();ghiTabCu();}
 // a loan the owner keeps in the Vay table reads its rate from column D there, so a new rate is written there too
 function ghiLaiVay(a){const r=TAB_CU&&TAB_CU[T_VAY]&&VAY_DONG.get(a.id);if(r)viet(T_VAY,r,4,[[a.lai||'']]);}
 // and a new loan date into column C, on the row the date was read from
