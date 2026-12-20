@@ -806,7 +806,7 @@ function effect(e){
 }
 function totals(){
   const b={};let co=0,no=0;
-  for(const a of S.acc){b[a.id]=bal(a.id);if(a.nhom==='no')no+=b[a.id];else co+=b[a.id];}
+  for(const a of S.acc){b[a.id]=bal(a.id);if(a.id==='xn')continue;if(a.nhom==='no')no+=b[a.id];else co+=b[a.id];} // house fund: someone else's money for the house, kept apart from the net total
   const dat=S.dat.reduce((s,d)=>s+(d.giaHT!=null?d.giaHT:d.gia),0);
   const nha=NHA_DA_CHI+S.log.reduce((s,e)=>s+(e.loai==='chuyen'&&e.toi==='xn'?e.tien:0),0), xoay=co-no;
   return {b,co,no,dat,nha,xoay,t2:xoay+dat,t3:xoay+dat+nha};
@@ -820,7 +820,7 @@ function colorOf(a){
 
 function barsHTML(T){
   const scale=Math.max(T.co,T.no,1), d=T.co-T.no;
-  const segs=nh=>S.acc.filter(a=>nh.includes(a.nhom)&&T.b[a.id]>0).map(a=>`<i class="seg-b" style="width:${(T.b[a.id]/scale*100).toFixed(3)}%;background:${colorOf(a)}" title="${esc(a.ten)} · ${fmt(T.b[a.id])}"></i>`).join('');
+  const segs=nh=>S.acc.filter(a=>nh.includes(a.nhom)&&a.id!=='xn'&&T.b[a.id]>0).map(a=>`<i class="seg-b" style="width:${(T.b[a.id]/scale*100).toFixed(3)}%;background:${colorOf(a)}" title="${esc(a.ten)} · ${fmt(T.b[a.id])}"></i>`).join('');
   const gap=(w,neg)=>`<i class="seg-b gap" style="width:${(w/scale*100).toFixed(3)}%;--hatch:var(${neg?'--no':'--co'})"></i>`;
   const lbl=show=>show?`<div class="gap-lbl ${cls(d)}">${shortT(d)}</div>`:'';
   return `<div class="bar-row"><span class="bar-lbl">Có</span><div><div class="bar">${segs(['tien','vay'])}${d<0?gap(-d,true):''}</div>${lbl(d<0)}</div><span class="bar-sum">${shortU(T.co)}</span></div>`+
@@ -1132,7 +1132,7 @@ function vTong(T){
       ${ngayHTML(NG)}
       ${thangHTML()}
       <section class="sec"><div class="sec-h"><span>Có</span><b>${fmt(T.co)}</b></div><div class="card">${go('tien','var(--c-tien)','Tiền',sumN(a=>a.nhom==='tien'))}${go('vay','var(--c-vay)','Cho vay',sumN(a=>a.nhom==='vay'))}</div></section>
-      <section class="sec"><div class="sec-h"><span>Nợ</span><b>${fmt(T.no)}</b></div><div class="card">${go('no','var(--c-no)','Công nợ',sumN(a=>a.nhom==='no'&&a.id!=='xn'))}${go('xay','var(--c-xay)','Xây nhà',T.b.xn)}</div></section>
+      <section class="sec"><div class="sec-h"><span>Nợ</span><b>${fmt(T.no)}</b></div><div class="card">${go('no','var(--c-no)','Công nợ',sumN(a=>a.nhom==='no'&&a.id!=='xn'))}</div></section>
       <section class="sec"><div class="sec-h"><span>Tài sản</span><b>${fmt(T.dat+T.nha)}</b></div><div class="card">${go('dau','var(--c-dau)','Đất',T.dat)}${go('xay','var(--c-xay)','Nhà',T.nha)}</div></section>`;
     return `<div class="tong-dem">${h.replace(/<div class="sec-h"><span>([^<]+)<\/span>/g,(x,ten)=>SH[ten]?`<div class="sec-h"><span><i class="sh-ic">${ICON[SH[ten]]}</i>${ten}</span>`:x)}</div>`;
   }
@@ -1146,7 +1146,7 @@ function vTong(T){
     ${ngayHTML(NG)}
     ${thangHTML()}
     <section class="sec"><div class="sec-h"><span>Có</span><b>${fmt(T.co)}</b></div><div class="card">${go('tien','var(--c-tien)','Tiền',sumN(a=>a.nhom==='tien'))}${go('vay','var(--c-vay)','Cho vay',sumN(a=>a.nhom==='vay'))}</div></section>
-    <section class="sec"><div class="sec-h"><span>Nợ</span><b>${fmt(T.no)}</b></div><div class="card">${go('no','var(--c-no)','Công nợ',sumN(a=>a.nhom==='no'&&a.id!=='xn'))}${go('xay','var(--c-xay)','Xây nhà',T.b.xn)}</div></section>
+    <section class="sec"><div class="sec-h"><span>Nợ</span><b>${fmt(T.no)}</b></div><div class="card">${go('no','var(--c-no)','Công nợ',sumN(a=>a.nhom==='no'&&a.id!=='xn'))}</div></section>
     <section class="sec"><div class="sec-h"><span>Tài sản</span><b>${fmt(T.dat+T.nha)}</b></div><div class="card">${go('dau','var(--c-dau)','Đất',T.dat)}${go('xay','var(--c-xay)','Nhà',T.nha)}</div></section>`;
 }
 
@@ -1841,7 +1841,7 @@ function openAcc(id){
     $('#aLuu').disabled=!good;
     const eff=$('#aEff');
     if(!good){eff.hidden=true;return;}
-    const d=v-b, x=isNo?-d:d;
+    const d=v-b, x=id==='xn'?0:isNo?-d:d;
     eff.innerHTML=`<span>Chênh lệch</span><div><b>${fmtS(d)}</b></div>`+effRows([['Tổng',T.xoay,T.xoay+x,cls(T.xoay+x)]]);
     eff.hidden=false;
   };
@@ -2751,7 +2751,7 @@ function bangNgay(){
     for(let k=0;d<=homnay&&k<800;k++,d=ngaySau(d)){
       const den=d;S.log=keep.filter(e=>e.ngay<=den);
       const T=totals(), sum=f=>S.acc.filter(f).reduce((s,a)=>s+T.b[a.id],0);
-      out.push({ngay:d,tm:sum(a=>a.id==='tm'),bank:sum(a=>a.nhom==='tien'&&a.id!=='tm'),vay:sum(a=>a.nhom==='vay'),no:sum(a=>a.nhom==='no'&&!a.the),td:sum(a=>!!a.the),dat:T.dat,tong:T.xoay});
+      out.push({ngay:d,tm:sum(a=>a.id==='tm'),bank:sum(a=>a.nhom==='tien'&&a.id!=='tm'),vay:sum(a=>a.nhom==='vay'),no:sum(a=>a.nhom==='no'&&!a.the&&a.id!=='xn'),td:sum(a=>!!a.the),dat:T.dat,tong:T.xoay});
     }
   }finally{S.log=keep;}
   return out;
