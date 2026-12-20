@@ -340,6 +340,21 @@ table.sk{width:100%;border-collapse:collapse;table-layout:fixed;font-size:13px}
 .sh-h .pen{flex:none;width:34px;height:34px;padding:0;border-radius:10px;display:grid;place-items:center;background:var(--surface-2);border:1.5px solid var(--line);color:var(--ink);cursor:pointer}
 .sh-h .pen svg{width:16px;height:16px}
 .tag{font-size:12px;font-weight:600;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:2px 9px;white-space:nowrap}
+.anh-o{display:flex;align-items:center;justify-content:center;gap:8px;height:48px;border:1.5px dashed var(--line);border-radius:12px;background:var(--surface-2);color:var(--ink);font-weight:600;font-size:15px;cursor:pointer}
+.anh-o svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.anh-l{margin:4px 0 2px}
+.anh-r{display:grid;grid-template-columns:32px minmax(0,1fr) auto;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.anh-r:last-child{border-bottom:0}
+.anh-r .lg-main{display:grid;gap:2px;min-width:0}
+.anh-r .nm{font-size:15px;font-weight:600;overflow-wrap:anywhere}
+.anh-r:not(.on) .nm,.anh-r:not(.on) .anh-v{color:var(--muted)}
+.anh-ck{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;border:1.5px solid var(--line);color:var(--muted)}
+.anh-r.on .anh-ck{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.anh-ck svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
+.anh-ck:disabled,.anh-t:disabled{opacity:.45;cursor:default}
+.anh-p{display:grid;justify-items:end;gap:4px}
+.anh-v{font-weight:700;font-size:16px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.anh-t{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-size:13px;font-weight:600;white-space:nowrap}
 .fld{display:grid;gap:6px;min-width:0}
 .fld>label{font-size:13px;font-weight:600;color:var(--muted)}
 .fld input{height:48px;width:100%;min-width:0;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);padding:0 12px;font-size:17px}
@@ -660,6 +675,7 @@ button.the-nut:active{background:var(--surface-2)}
 <div class="mo-nen" id="moNen" hidden></div>
 <button type="button" class="fab" id="fab" aria-label="Ghi nhanh"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 7h7"/><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01M8.5 15h.01M12 15h.01M15.5 15h.01M8.5 18h.01M12 18h3.5"/></svg></button>
 
+<input type="file" id="dxAnh" accept="image/*" hidden>
 <div class="ov" id="ov" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div class="toast" id="toast" hidden></div>
 
@@ -1178,7 +1194,7 @@ function noiDung(e,a){
   if(e.loai==='chinh')return 'Chỉnh số dư';
   const n=nameOf, g=e.ghichu?' · '+e.ghichu:'';
   if(e.lam)return lamTen(e.lam)+g;
-  if(e.xe)return DXL[dxLoai(e)]+' '+xeTen(e.xe)+g;
+  if(laDx(e))return DXL[dxLoai(e)]+(e.xe?' '+xeTen(e.xe):'')+g;
   switch(e.viec){
     case 'xai':return e.ghichu||'Xài';
     case 'vao':return e.ghichu||'Tiền vào';
@@ -1216,7 +1232,8 @@ function doanLoai(t){
   return 'khac';
 }
 const loaiOf=e=>e.nhom||doanLoai(e.ghichu);
-const chiAll=()=>[...S.log.filter(e=>e.loai==='chuyen'&&e.viec==='xai'&&!e.lam&&!e.xe),...(S.coVd?S.vd:[])];
+const laDx=e=>!!(e.xe||e.dxl);
+const chiAll=()=>[...S.log.filter(e=>e.loai==='chuyen'&&e.viec==='xai'&&!e.lam&&!laDx(e)),...(S.coVd?S.vd:[])];
 function vChi(T){
   const all=chiAll(), today=isoToday(), mNow=today.slice(0,7);
   const tong=f=>all.filter(f).reduce((s,e)=>s+e.tien,0);
@@ -1522,7 +1539,7 @@ function themLam(lam){
 const DXL={dau:'Dầu',phi:'Phí đường'};
 const dxLoai=e=>e.dxl==='phi'?'phi':'dau';
 const xeTen=id=>(S.xe.find(x=>x.id===id)||{ten:'?'}).ten;
-const dxE=id=>S.log.filter(e=>e.loai==='chuyen'&&e.xe&&(id==null||e.xe===id));
+const dxE=id=>S.log.filter(e=>e.loai==='chuyen'&&laDx(e)&&(id==null||e.xe===id));
 const dxCong=(es,mm,l)=>es.reduce((s,e)=>s+((!mm||e.ngay.startsWith(mm))&&(!l||dxLoai(e)===l)?e.tien:0),0);
 const dxTk=()=>[...tienL(),...S.acc.filter(a=>a.the)];
 const dxMau=e=>dxLoai(e)==='phi'?'var(--c-dau)':'var(--c-dx)';
@@ -1545,7 +1562,7 @@ function vDx(){
   const bars=months.map(mm=>{const v=dxCong(all,mm);return `<button type="button" class="mb${mm===sel?' on':''}" data-dxthang="${mm}"><span class="mb-v">${v?shortU(v):'0'}</span><span class="mb-bar"><i style="height:${(v/maxM*100).toFixed(1)}%"></i></span><span class="mb-t">T${+mm.slice(5)}</span></button>`;}).join('');
   const days=new Map();
   [...ofSel].sort((a,b)=>b.ngay.localeCompare(a.ngay)||b.ts-a.ts).forEach(e=>{if(!days.has(e.ngay))days.set(e.ngay,[]);days.get(e.ngay).push(e);});
-  const row=e=>`<button type="button" class="item" data-log="${e.id}"><i class="sw" style="background:${dxMau(e)}"></i><span class="lg-main"><span class="nm">${DXL[dxLoai(e)]} · ${esc(xeTen(e.xe))}</span><span class="note">${[e.ghichu,'từ '+nameOf(e.tu)].filter(Boolean).map(esc).join(' · ')}</span></span><span class="v">${fmt(e.tien)}</span></button>`;
+  const row=e=>`<button type="button" class="item" data-log="${e.id}"><i class="sw" style="background:${dxMau(e)}"></i><span class="lg-main"><span class="nm">${DXL[dxLoai(e)]}${e.xe?' · '+esc(xeTen(e.xe)):''}</span><span class="note">${[e.ghichu,'từ '+nameOf(e.tu)].filter(Boolean).map(esc).join(' · ')}</span></span><span class="v">${fmt(e.tien)}</span></button>`;
   const dayHTML=[...days].map(([d,arr])=>`<div class="day"><div class="day-h"><span>${dayLabel(d)}</span><b>${fmt(dxCong(arr))}</b></div><div class="card">${arr.map(row).join('')}</div></div>`).join('');
   const chua=dxChua(), tu=dxTu(), ct=dxCong(chua), kv=(l,c,v)=>`<div class="item"><i class="sw" style="background:${c}"></i><span class="lg-main"><span class="nm">${l}</span></span><span class="v">${fmt(v)}</span></div>`;
   const chuaHTML=`<section class="sec"><div class="sec-h"><span>Chưa trả${tu?' · từ '+dmy(tu).slice(0,5):''}</span><b>${fmt(ct)}</b></div><div class="card">${kv('Dầu','var(--c-dx)',dxCong(chua,null,'dau'))}${kv('Phí đường','var(--c-dau)',dxCong(chua,null,'phi'))}<button type="button" class="item add" data-dxtra${ct?'':' disabled'}>Đã thanh toán</button></div></section>`;
@@ -1609,6 +1626,7 @@ function themDx(xe){
   let tk=null;try{tk=localStorage.getItem('st-dx-tk');}catch(e){}
   if(!dxTk().some(a=>a.id===tk))tk=S.lastTien;
   moForm({title:'Dầu · Phí đường',st:{l:'dau',xe:goi,tk},f:[
+    {t:'html',id:'fdAnh',ve:()=>DX_ANH},
     {t:'seg',k:'l',opts:[['dau','Dầu'],['phi','Phí đường']]},
     {t:'chips',k:'xe',lbl:'Xe',list:()=>S.xe,moi:'xe'},
     {t:'tien',id:'fdTien',lbl:'Số tiền'},
@@ -1627,7 +1645,7 @@ function moTa(e){
   if(e.loai==='chinh')return {t:'Chỉnh số dư',s:nameOf(e.acc)};
   const n=nameOf;
   if(e.lam)return e.viec==='vao'?{t:'Thu · '+lamTen(e.lam),s:'vào '+n(e.toi)}:{t:'Chi · '+lamTen(e.lam),s:'từ '+n(e.tu)};
-  if(e.xe)return {t:DXL[dxLoai(e)]+' · '+xeTen(e.xe),s:'từ '+n(e.tu)};
+  if(laDx(e))return {t:DXL[dxLoai(e)]+(e.xe?' · '+xeTen(e.xe):''),s:'từ '+n(e.tu)};
   if(e.hd)return {t:'Hoá đơn',s:n(e.tu)};
   switch(e.viec){
     case 'xai':return {t:'Xài',s:n(e.tu)};
@@ -1765,7 +1783,7 @@ function openLog(id){
 /* Edit a recorded entry in place: amount, money account(s), note, date. It keeps its Mã, so the sheet row is rewritten.
    A business entry can also switch between Chi and Thu, with the account it came from / went into. */
 function suaDong(e){
-  const chinh=e.loai==='chinh', laTien=id=>!!(get(id)&&get(id).nhom==='tien'), lam=!chinh&&!!e.lam, dx=!chinh&&!!e.xe;
+  const chinh=e.loai==='chinh', laTien=id=>!!(get(id)&&get(id).nhom==='tien'), lam=!chinh&&!!e.lam, dx=!chinh&&laDx(e);
   const coTu=!chinh&&!lam&&!dx&&laTien(e.tu), coToi=!chinh&&!lam&&!dx&&laTien(e.toi);
   const dat=e.viec==='muadat'?S.dat.find(d=>d.ten===e.ghichu&&d.gia===e.tien):null;
   const thu=e.viec==='vao', tkL=st=>st.loai==='chi'?[...tienL(),...S.acc.filter(a=>a.the)]:tienL();
@@ -1779,11 +1797,11 @@ function suaDong(e){
     {t:'text',id:'feGhi',lbl:'Ghi chú',val:e.ghichu||''},
     {t:'date',id:'feNgay',lbl:'Ngày',val:e.ngay}
   ],
-  ok:(st,v)=>v.feTien>0&&(!coTu||!!st.tu)&&(!coToi||!!st.toi)&&!(coTu&&coToi&&st.tu===st.toi)&&(!lam||!!st.tk)&&(!dx||(!!st.tk&&!!st.xe)),
+  ok:(st,v)=>v.feTien>0&&(!coTu||!!st.tu)&&(!coToi||!!st.toi)&&!(coTu&&coToi&&st.tu===st.toi)&&(!lam||!!st.tk)&&(!dx||(!!st.tk&&(!!st.xe||!e.xe))),
   save:(st,v)=>{
     if(chinh)e.chenh=(e.chenh<0?-1:1)*v.feTien;else e.tien=v.feTien;
     if(lam)Object.assign(e,st.loai==='chi'?{viec:'xai',tu:st.tk,toi:'chi'}:{viec:'vao',tu:'thu',toi:st.tk});
-    if(dx)Object.assign(e,{tu:st.tk,xe:st.xe,dxl:st.l});
+    if(dx)Object.assign(e,{tu:st.tk,xe:st.xe||undefined,dxl:st.l});
     if(coTu)e.tu=st.tu;
     if(coToi)e.toi=st.toi;
     if(v.feGhi||!dat)e.ghichu=v.feGhi;
@@ -2054,7 +2072,9 @@ function boDoc(){
   return ocrW;
 }
 /* Grey, light text turned dark on light, about 2000px wide: the 6/8 mix-up in a bank notice went away this way */
-async function lamRo(file){
+/* kenh: card notices are dark text on a light card, so the brightest channel (the dimmest one in dark mode) drops
+   colored marks and what shows through the card (a red frame, a red price board) and keeps the text */
+async function lamRo(file,kenh){
   const url=URL.createObjectURL(file), img=new Image();img.src=url;
   try{await img.decode();}finally{URL.revokeObjectURL(url);}
   const w=img.naturalWidth,h=img.naturalHeight;
@@ -2062,9 +2082,9 @@ async function lamRo(file){
   const c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);
   const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(img,0,0,c.width,c.height);
   const d=g.getImageData(0,0,c.width,c.height),a=d.data,n=a.length/4;
-  let tong=0;for(let i=0;i<a.length;i+=4){const y=a[i]*.299+a[i+1]*.587+a[i+2]*.114;a[i]=y;tong+=y;}
+  let tong=0;for(let i=0;i<a.length;i+=4)tong+=a[i]*.299+a[i+1]*.587+a[i+2]*.114;
   const dao=tong/n<128;
-  for(let i=0;i<a.length;i+=4){const y=dao?255-a[i]:a[i];a[i]=a[i+1]=a[i+2]=y;}
+  for(let i=0;i<a.length;i+=4){let y=kenh?(dao?Math.min(a[i],a[i+1],a[i+2]):Math.max(a[i],a[i+1],a[i+2])):a[i]*.299+a[i+1]*.587+a[i+2]*.114;if(dao)y=255-y;a[i]=a[i+1]=a[i+2]=y;}
   g.putImageData(d,0,0);return c;
 }
 const NGAN_HANG={vcb:['vietcombank'],tech:['techcombank','tcb'],tcb:['techcombank'],mb:['mbbank'],vpb:['vpbank'],tpb:['tpbank']};
@@ -2104,6 +2124,74 @@ async function docAnh(file){
   if(k.dau==='+')themTien(Object.assign(g,{loai:'vao'}));
   else if(k.dau==='-'||(k.tk&&k.tk!=='tm'))themTien(Object.assign(g,{loai:'xai'}));
   else themChi(g);
+}
+
+/* ---------- Dầu · Phí from a photo of card notices: "Chi tiêu: - VND 1.000.000 vào 20/12/2026 lúc 14:52:42 tại PLX_ BINH
+   PHUOC_070". Every notice in the picture becomes a row: fuel stations and road-toll operators come ticked, other shops
+   unticked. Each swipe has its own time (kept in gio), so a notice seen twice or saved before is known; an entry typed
+   by hand on the same day with the same amount comes unticked, once. These entries carry no bus. ---------- */
+const DX_ANH='<label class="anh-o" for="dxAnh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Chụp ảnh</span></label>';
+const DX_CHK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 10 17.5 19 7"/></svg>';
+const DX_NHAN={phi:/giao thong|vetc|epass|thu phi|(^| )(bot|vdtc)( |$)/,dau:/(^| )(plx|petrolimex|pvoil|xang|petro|mipec)( |$)/};
+function quetThe(raw){
+  const t=bo(raw).replace(/[ \t]+/g,' '), ra=[], re=/luc ?(\d{1,2}) ?[:.] ?(\d{2})(?: ?[:.] ?(\d{2}))?/g;
+  let m, tu=0;
+  while((m=re.exec(t))){
+    /* the amount and the date stand in the few lines above "lúc": the body line, else the notice's own heading */
+    const tren=t.slice(tu,m.index).split('\n').slice(-4).join('\n');tu=re.lastIndex;
+    if(+m[1]>23||+m[2]>59)continue;
+    const ts=[...tren.matchAll(/(?:[-−–]|tieu ?:?) ?vn[do0] ?:? ?(\d{1,3}(?:[., ]\d{3})+)/g)];if(!ts.length)continue;
+    const ds=[...tren.matchAll(/(\d{1,2}) ?\/ ?(\d{1,2}) ?\/ ?(\d{4})/g)].filter(x=>+x[1]>=1&&+x[1]<=31&&+x[2]>=1&&+x[2]<=12&&+x[3]>2000), d=ds[ds.length-1];
+    const ten=t.slice(re.lastIndex).split('\n')[0].replace(/^ ?(?:tai|ta)(?![a-z0-9]) ?:? ?/,'').split(/\.\.|…| (?:han muc|so du)/)[0]
+      .replace(/[_*]+/g,' ').replace(/[^a-z0-9 .&\-]/g,' ').replace(/\s+/g,' ').trim().slice(0,40).replace(/[\s.\-]+$/,'');
+    const l=DX_NHAN.phi.test(ten)?'phi':DX_NHAN.dau.test(ten)?'dau':null;
+    ra.push({ten:ten.toUpperCase()||'?',ngay:d?d[3]+'-'+d[2].padStart(2,'0')+'-'+d[1].padStart(2,'0'):null,gio:m[1].padStart(2,'0')+':'+m[2]+(m[3]?':'+m[3]:''),tien:+ts[ts.length-1][1].replace(/\D/g,''),l:l||'dau',on:!!l});
+  }
+  /* a notice whose date did not read takes the date of a neighbour in the same picture, else today */
+  ra.forEach((d,i)=>{if(!d.ngay){const b=ra.slice(0,i).reverse().find(x=>x.ngay)||ra.slice(i+1).find(x=>x.ngay);d.ngay=b?b.ngay:isoToday();}});
+  const thay=new Set(), kq=ra.filter(d=>{const k=d.ngay+' '+d.gio.slice(0,5)+' '+d.tien;if(d.tien<=0||thay.has(k))return false;thay.add(k);return true;});
+  const da=S.log.filter(e=>e.loai==='chuyen'&&laDx(e)), dung=new Set();
+  kq.forEach(d=>{const x=da.find(e=>!dung.has(e)&&e.gio&&e.gio.slice(0,5)===d.gio.slice(0,5)&&e.ngay===d.ngay&&e.tien===d.tien);if(x){dung.add(x);d.cu='Đã ghi';d.khoa=true;d.on=false;}});
+  kq.forEach(d=>{if(d.khoa)return;const x=da.find(e=>!dung.has(e)&&!e.gio&&e.ngay===d.ngay&&e.tien===d.tien);if(x){dung.add(x);d.cu='Đã ghi tay';d.on=false;}});
+  return kq;
+}
+async function docDx(file){
+  const loi=chu=>{const o=$('#anhTT');if(!o)return;o.textContent=chu;$('#anhAc').innerHTML='<button type="button" class="btn ghost" data-close>Đóng</button><button type="button" class="btn pri" id="anhTay">Ghi tay</button>';$('#anhTay').addEventListener('click',()=>themDx());};
+  sheet.innerHTML=`<div class="sh-h"><h2>Đọc ảnh</h2><span class="tag">Dầu · Phí</span></div><div class="note" id="anhTT">Đang đọc…</div><div class="acts" id="anhAc"><button type="button" class="btn ghost" data-close>Đóng</button></div>`;
+  showSheet();
+  let txt;
+  try{const c=await lamRo(file,true);txt=(await (await boDoc()).recognize(c)).data.text;}
+  catch(e){loi('Không đọc được ảnh');return;}
+  if(!$('#anhTT'))return;
+  const ds=quetThe(txt);
+  if(!ds.length){loi('Không thấy lần quẹt thẻ nào trong ảnh');return;}
+  xemDx(ds);
+}
+function xemDx(ds){
+  let tk=null;try{tk=localStorage.getItem('st-dx-tk');}catch(e){}
+  const the=S.acc.filter(a=>a.the);
+  if(!the.some(a=>a.id===tk))tk=the.length?the[0].id:dxTk().some(a=>a.id===tk)?tk:null;
+  const ve=()=>{
+    const chon=ds.filter(d=>d.on), tong=chon.reduce((s,d)=>s+d.tien,0);
+    sheet.innerHTML=`<div class="sh-h"><h2>Đọc ảnh</h2><span class="tag">Dầu · Phí</span></div>
+      <div class="big">${fmt(tong)}</div>
+      <div class="card anh-l">${ds.map((d,i)=>`<div class="anh-r${d.on?' on':''}">
+        <button type="button" class="anh-ck" data-anhck="${i}" aria-pressed="${d.on}" aria-label="${esc(d.ten)}"${d.khoa?' disabled':''}>${d.on||d.khoa?DX_CHK:''}</button>
+        <span class="lg-main"><span class="nm">${esc(d.ten)}</span><span class="note">${[dmy(d.ngay).slice(0,5),d.gio.slice(0,5),d.cu].filter(Boolean).join(' · ')}</span></span>
+        <span class="anh-p"><b class="anh-v">${fmt(d.tien)}</b><button type="button" class="anh-t" data-anhl="${i}"${d.khoa?' disabled':''}><i class="sw" style="background:${d.l==='phi'?'var(--c-dau)':'var(--c-dx)'}"></i>${DXL[d.l]}</button></span></div>`).join('')}</div>
+      <div class="fld"><span class="lbl">Lấy từ</span><div class="chips">${dxTk().map(a=>`<button type="button" class="chip${a.id===tk?' on':''}" data-anhtk="${a.id}"><i class="sw" style="background:${colorOf(a)}"></i>${esc(a.ten)}</button>`).join('')}</div></div>
+      <div class="acts"><button type="button" class="btn ghost" data-close>Đóng</button><button type="button" class="btn pri" id="anhLuu"${chon.length&&tk?'':' disabled'}>Lưu${chon.length>1?' '+chon.length+' dòng':''}</button></div>`;
+    sheet.querySelectorAll('[data-anhck]').forEach(b=>b.addEventListener('click',()=>{const d=ds[+b.dataset.anhck];d.on=!d.on;ve();}));
+    sheet.querySelectorAll('[data-anhl]').forEach(b=>b.addEventListener('click',()=>{const d=ds[+b.dataset.anhl];d.l=d.l==='phi'?'dau':'phi';d.on=true;ve();}));
+    sheet.querySelectorAll('[data-anhtk]').forEach(b=>b.addEventListener('click',()=>{tk=b.dataset.anhtk;ve();}));
+    $('#anhLuu').addEventListener('click',()=>{
+      const chon=ds.filter(d=>d.on);if(!chon.length||!tk)return;
+      chon.forEach(d=>addLog(vanTat({viec:'xai',tu:tk,toi:'chi',dxl:d.l,ngay:d.ngay,gio:d.gio,tien:d.tien,ghichu:d.ten+' · '+d.gio.slice(0,5)})));
+      try{localStorage.setItem('st-dx-tk',tk);}catch(e){}
+      closeSheet();render();toast(chon.length>1?'Đã lưu '+chon.length+' dòng':'Đã lưu');
+    });
+  };
+  ve();showSheet();
 }
 
 /* ---------- Gõ tắt: read one sentence into a money movement ---------- */
@@ -2325,6 +2413,7 @@ cau.addEventListener('input',()=>{pk=null;veDoc();});
 cau.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();luuCau();}});
 luu.addEventListener('click',luuCau);
 $('#anhIn').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)docAnh(f);});
+$('#dxAnh').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)docDx(f);});
 $('#dock').addEventListener('mousedown',e=>{if(e.target.closest('button'))e.preventDefault();});
 docEl.addEventListener('click',e=>{
   const p=e.target.closest('[data-slot]');
@@ -2834,7 +2923,7 @@ function capNhatDx(){
     ['Tổng',...S.xe.map(x=>o(null,x.id)),o(null,null,'dau'),o(null,null,'phi'),o(null,null)]];
   const chua=dxChua(), tu=dxTu(), tras=[...S.tra].sort((a,b)=>b.ngay.localeCompare(a.ngay)||b.ts-a.ts);
   const giua=[['Thanh toán','Dầu','Phí đường','Tổng'],['Chưa trả'+(tu?' từ '+dmy(tu):''),dxCong(chua,null,'dau'),dxCong(chua,null,'phi'),dxCong(chua)],...tras.map(t=>[dmy(t.ngay),t.d,t.p,t.d+t.p])];
-  const phai=[['Ngày','Xe','Khoản','Số tiền','Lấy từ','Ghi chú'],...es.map(e=>[dmy(e.ngay),xeTen(e.xe),DXL[dxLoai(e)],e.tien,nameOf(e.tu),e.ghichu||''])];
+  const phai=[['Ngày','Xe','Khoản','Số tiền','Lấy từ','Ghi chú'],...es.map(e=>[dmy(e.ngay),e.xe?xeTen(e.xe):'',DXL[dxLoai(e)],e.tien,nameOf(e.tu),e.ghichu||''])];
   const wt=n+4, cg=wt+1, c2=wt+6, cao=Math.max(trai.length,giua.length,phai.length);
   const v=Array.from({length:cao},(_,i)=>[...(trai[i]||Array(wt).fill('')),'',...(giua[i]||Array(4).fill('')),'',...(phai[i]||Array(6).fill(''))]);
   const sig=JSON.stringify(v);
