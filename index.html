@@ -15,7 +15,7 @@
 <title>Sổ tiền</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Nunito:wght@700;800;900&family=Mali:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Nunito:wght@700;800;900&family=Mali:wght@400;500;600;700&family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600;700&display=swap">
 <style>
 html,body{margin:0}[hidden]{display:none!important}
 .khoa{display:grid;gap:14px;padding:36px 2px}
@@ -480,7 +480,7 @@ table.sk{width:100%;border-collapse:collapse;table-layout:fixed;font-size:13px}
   --hero-bg:#251F3F;--hero-ink:#F1ECFB;--hero-muted:#A9A1C8;--hero-line:#3A3262;
   --hero-pos:#86DDA9;--hero-neg:#F4A6BE;--hero-bar:#C4B2F6;--hero-pad:20px 18px;--hero-border:1px solid #3A3262;
   --plus-bg:#C4B2F6;--plus-ink:#1B1631;
-  --f-display:"Be Vietnam Pro",system-ui,sans-serif;--f-body:"Be Vietnam Pro",system-ui,sans-serif;--f-serif:"Playfair Display",Georgia,serif;
+  --f-display:"Inter","Be Vietnam Pro",system-ui,sans-serif;--f-body:"Inter","Be Vietnam Pro",system-ui,sans-serif;--f-serif:"Playfair Display",Georgia,serif;
   color-scheme:dark;
 }
 .sum[data-c="muc"]{--hero-bg:var(--p-muc)}.sum[data-c="hd"]{--hero-bg:var(--p-hd)}.sum[data-c="tq"]{--hero-bg:var(--p-tq)}.sum[data-c="ghi"]{--hero-bg:var(--p-ghi)}
@@ -634,6 +634,14 @@ button.the-nut:active{background:var(--surface-2)}
 .ghi-c span{white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
 .fld textarea{width:100%;min-height:180px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);padding:12px;font:inherit;font-size:16px;line-height:1.5;color:inherit;resize:vertical}
 @media (min-width:900px){[data-skin="dem"] .ghi-l{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* night skin: figures and labels in Inter at medium weights, as in the template */
+[data-skin="dem"] :is(.top h1,.hero-num,.sum-num,.sk-h b,.cau .so,.big,.tk-big b,.p-so,.fld .amt-row input.amt){font-weight:600;letter-spacing:-.02em}
+[data-skin="dem"] :is(.the-so,.the-so span,.the-h span,.the-sub,.ben-thang b,.ben-nhom span,.ben-mu span,.tieu .tchon span,.sec-h .xem){font-weight:500}
+[data-skin="dem"] .the-so{letter-spacing:-.01em}
+[data-skin="dem"] .ben-ti b{font-weight:700}
+[data-skin="dem"] .btn{font-weight:600}
+[data-skin="dem"] .item .nm{font-weight:500}
+[data-skin="dem"] .item .v{font-weight:500}
 </style>
 
 <script>document.documentElement.dataset.skin='dem';document.querySelector('meta[name=theme-color]').content='#1B1631';</script>
