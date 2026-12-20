@@ -208,6 +208,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .item .nm{min-width:0;overflow-wrap:anywhere}
 .item .v{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
 .sw{display:block;width:10px;height:10px;border-radius:3px}
+.item.add:disabled{opacity:.4}
 .item.add{grid-template-columns:1fr;color:var(--accent);font-weight:600;font-size:14px;padding:11px 14px}
 button.item:active{background:var(--surface-2)}
 
@@ -492,7 +493,7 @@ const TABS=[['tong','Tổng quan'],['chi','Chi tiêu'],['tien','Tiền'],['vay',
 const NHOM={tien:'Tiền',vay:'Cho vay',no:'Nợ',lam:'Làm ăn',xe:'Dầu · Phí'};
 const NO_SH=['var(--b-no1)','var(--b-no2)','var(--b-no3)','var(--b-no4)'];
 const THU=['Chủ nhật','Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy'];
-const S={acc:[],dat:[],lam:[],xe:[],log:[],lastTien:(()=>{try{return localStorage.getItem('st-last')||'vcb';}catch(e){return 'vcb';}})(),view:'tong',selTien:'vcb',selNo:'nh',chiThang:null,coVd:false,vd:[]};
+const S={acc:[],dat:[],lam:[],xe:[],tra:[],log:[],lastTien:(()=>{try{return localStorage.getItem('st-last')||'vcb';}catch(e){return 'vcb';}})(),view:(h=>TABS.some(t=>t[0]===h)?h:'tong')(location.hash.slice(1)),selTien:'vcb',selNo:'nh',chiThang:null,coVd:false,vd:[]};
 let seq=0, tt=null, tay={}, pk=null, D=null, FM=null;
 const $=s=>document.querySelector(s);
 const sheet=$('#sheet'), ov=$('#ov'), cau=$('#cau'), docEl=$('#doc'), luu=$('#luu');
@@ -1033,6 +1034,12 @@ const dxE=id=>S.log.filter(e=>e.loai==='chuyen'&&e.xe&&(id==null||e.xe===id));
 const dxCong=(es,mm,l)=>es.reduce((s,e)=>s+((!mm||e.ngay.startsWith(mm))&&(!l||dxLoai(e)===l)?e.tien:0),0);
 const dxTk=()=>[...tienL(),...S.acc.filter(a=>a.the)];
 const dxMau=e=>dxLoai(e)==='phi'?'var(--c-dau)':'var(--c-dx)';
+/* "Đã thanh toán": each tap closes everything logged up to that moment, by when it was entered (ts), so an entry logged
+   afterwards for an earlier day is still unpaid. S.tra keeps each payment: the day it was paid and the fuel and road
+   fees it covered. */
+const dxTraCuoi=()=>S.tra.reduce((m,t)=>!m||t.ts>m.ts?t:m,null);
+const dxChua=()=>{const c=dxTraCuoi();return dxE().filter(e=>!c||(e.ts||0)>c.ts);};
+const dxTu=()=>{const c=dxTraCuoi();if(c)return c.ngay;const d=dxChua().map(e=>e.ngay).sort();return d[0]||null;};
 function vDx(){
   const all=dxE(), mNow=isoToday().slice(0,7);
   const months=[...new Set(all.map(e=>e.ngay.slice(0,7)).concat([mNow]))].sort().slice(-6);
@@ -1048,13 +1055,19 @@ function vDx(){
   [...ofSel].sort((a,b)=>b.ngay.localeCompare(a.ngay)||b.ts-a.ts).forEach(e=>{if(!days.has(e.ngay))days.set(e.ngay,[]);days.get(e.ngay).push(e);});
   const row=e=>`<button type="button" class="item" data-log="${e.id}"><i class="sw" style="background:${dxMau(e)}"></i><span class="lg-main"><span class="nm">${DXL[dxLoai(e)]} · ${esc(xeTen(e.xe))}</span><span class="note">${[e.ghichu,'từ '+nameOf(e.tu)].filter(Boolean).map(esc).join(' · ')}</span></span><span class="v">${fmt(e.tien)}</span></button>`;
   const dayHTML=[...days].map(([d,arr])=>`<div class="day"><div class="day-h"><span>${dayLabel(d)}</span><b>${fmt(dxCong(arr))}</b></div><div class="card">${arr.map(row).join('')}</div></div>`).join('');
+  const chua=dxChua(), tu=dxTu(), ct=dxCong(chua), kv=(l,c,v)=>`<div class="item"><i class="sw" style="background:${c}"></i><span class="lg-main"><span class="nm">${l}</span></span><span class="v">${fmt(v)}</span></div>`;
+  const chuaHTML=`<section class="sec"><div class="sec-h"><span>Chưa trả${tu?' · từ '+dmy(tu).slice(0,5):''}</span><b>${fmt(ct)}</b></div><div class="card">${kv('Dầu','var(--c-dx)',dxCong(chua,null,'dau'))}${kv('Phí đường','var(--c-dau)',dxCong(chua,null,'phi'))}<button type="button" class="item add" data-dxtra${ct?'':' disabled'}>Đã thanh toán</button></div></section>`;
+  const tras=S.tra.filter(t=>t.ngay.startsWith(sel)).sort((a,b)=>b.ngay.localeCompare(a.ngay)||b.ts-a.ts);
+  const traHTML=tras.length?`<section class="sec"><div class="sec-h"><span>Đã trả · ${th}</span><b>${fmt(tras.reduce((s,t)=>s+t.d+t.p,0))}</b></div><div class="card">${tras.map(t=>`<button type="button" class="item" data-dxtr="${t.id}"><i class="sw" style="background:var(--c-dx)"></i><span class="lg-main"><span class="nm">${dayLabel(t.ngay)}</span><span class="note">Dầu ${fmt(t.d)} · Phí đường ${fmt(t.p)}</span></span><span class="v">${fmt(t.d+t.p)}</span></button>`).join('')}</div></section>`:'';
   return `<section class="sum" data-c="dx"><div class="sum-top"><span class="hero-lbl">Dầu · Phí đường · ${th}</span>${plus('dx')}</div><div class="sum-num">${fmt(tot)}</div>
       <div class="sum-sub"><span>Dầu</span><b>${fmt(dxCong(ofSel,null,'dau'))}</b></div>
       <div class="sum-sub"><span>Phí đường</span><b>${fmt(dxCong(ofSel,null,'phi'))}</b></div>
       ${prev?`<div class="sum-sub"><span>Tháng ${+prev.slice(5)}</span><b>${fmt(dxCong(all,prev))}</b></div>`:''}
       <div class="sum-sub"><span>Tổng</span><b>${fmt(dxCong(all))}</b></div></section>
+    ${chuaHTML}
     <section class="sec"><div class="card">${cards}<button type="button" class="item add" data-add="xe">+ Thêm xe</button></div></section>
     ${all.length?`<section class="sec"><div class="sec-h"><span>Theo tháng</span></div><div class="card"><div class="mbars">${bars}</div></div></section>`:''}
+    ${traHTML}
     ${dayHTML?`<section class="sec"><div class="sec-h"><span>Từng lần</span><b>${fmt(tot)}</b></div>${dayHTML}</section>`:''}`;
 }
 function openXe(id){
@@ -1070,6 +1083,29 @@ function openXe(id){
   $('#xGhi').addEventListener('click',()=>themDx(id));
   $('#xTen').addEventListener('click',()=>doiTen(S.xe,id,'Dầu · Phí',openXe));
   const xo=$('#xXoa');if(xo)xo.addEventListener('click',()=>{S.xe=S.xe.filter(l=>l.id!==id);closeSheet();render();toast('Đã xoá');});
+  showSheet();
+}
+function traDx(){
+  const chua=dxChua(), d=dxCong(chua,null,'dau'), p=dxCong(chua,null,'phi'), tu=dxTu();if(!d&&!p)return;
+  sheet.innerHTML=`<div class="sh-h"><h2>Đã thanh toán</h2><span class="tag">Dầu · Phí</span></div>
+    <div class="big">${fmt(d+p)}</div>
+    <div class="kvs"><div class="kv"><span>Dầu</span><b>${fmt(d)}</b></div><div class="kv"><span>Phí đường</span><b>${fmt(p)}</b></div>${tu?`<div class="kv"><span>Từ</span><b>${dmy(tu)}</b></div>`:''}</div>
+    <div class="fld"><label for="trNgay">Ngày trả</label><input type="date" id="trNgay" value="${isoToday()}"></div>
+    <div class="acts"><button type="button" class="btn ghost" data-close>Đóng</button><button type="button" class="btn pri" id="trLuu">Đã thanh toán</button></div>`;
+  $('#trLuu').addEventListener('click',()=>{
+    S.tra.push({id:'t'+uid(),ngay:$('#trNgay').value||isoToday(),ts:Date.now(),d,p});
+    closeSheet();render();toast('Đã ghi lần trả');
+  });
+  showSheet();
+}
+function openTra(id){
+  const t=S.tra.find(x=>x.id===id);if(!t)return;
+  sheet.innerHTML=`<div class="sh-h"><h2>Đã trả ${dmy(t.ngay).slice(0,5)}</h2><span class="tag">Dầu · Phí</span></div>
+    <div class="big">${fmt(t.d+t.p)}</div>
+    <div class="kvs"><div class="kv"><span>Dầu</span><b>${fmt(t.d)}</b></div><div class="kv"><span>Phí đường</span><b>${fmt(t.p)}</b></div><div class="kv"><span>Ngày trả</span><b>${dmy(t.ngay)}</b></div></div>
+    ${dxTraCuoi()===t?`<div class="sk-acts"><button type="button" class="lnk" id="trXoa">Xoá</button></div>`:''}
+    <div class="acts"><button type="button" class="btn ghost" data-close>Đóng</button></div>`;
+  const xo=$('#trXoa');if(xo)xo.addEventListener('click',()=>{S.tra=S.tra.filter(x=>x!==t);closeSheet();render();toast('Đã xoá');});
   showSheet();
 }
 function themXeMoi(ten){
@@ -1823,6 +1859,8 @@ document.querySelector('.wrap').addEventListener('click',e=>{
   const th=e.target.closest('[data-them]');if(th&&THEM[th.dataset.them]){THEM[th.dataset.them]();return;}
   const tg=e.target.closest('[data-thang]');if(tg){S.chiThang=tg.dataset.thang;render();return;}
   const dxTh=e.target.closest('[data-dxthang]');if(dxTh){S.dxThang=dxTh.dataset.dxthang;render();return;}
+  const dtr=e.target.closest('[data-dxtra]');if(dtr){traDx();return;}
+  const dtp=e.target.closest('[data-dxtr]');if(dtp){openTra(dtp.dataset.dxtr);return;}
   const gt=e.target.closest('[data-go-thang]');if(gt){S.chiThang=gt.dataset.goThang;moTab('chi');return;}
   const nh=e.target.closest('[data-nhac]');if(nh&&NHAC[+nh.dataset.nhac]){NHAC[+nh.dataset.nhac].act();return;}
   const nl=e.target.closest('[data-nhaclai]');if(nl){datNhac(get(nl.dataset.nhaclai));return;}
@@ -1911,7 +1949,7 @@ let THE_HE=0; // bumps on every local change, so a read that was in flight acros
 function day(op){THE_HE++;HANG.push(op);luuHang();guiHang();}
 function apCfg(d){
   const c=JSON.parse(JSON.stringify(d));
-  S.acc=c.acc||[];S.dat=c.dat||[];S.lam=c.lam||[];S.xe=c.xe||[];XN_CHI=c.xnChi||[];XN_THU=c.xnThu||[];
+  S.acc=c.acc||[];S.dat=c.dat||[];S.lam=c.lam||[];S.xe=c.xe||[];S.tra=c.tra||[];XN_CHI=c.xnChi||[];XN_THU=c.xnThu||[];
   NHA_DA_CHI=XN_CHI.reduce((s,r)=>s+r.v,0);
   if(c.dau)DAU=dmy(c.dau);
   NOI=c.noi&&c.noi.ct?c.noi:{ct:{}};
@@ -1921,12 +1959,12 @@ function apHang(){
   for(const op of HANG){
     if(op.op==='ghi'){S.log=S.log.filter(z=>z.id!==op.id);S.log.push(Object.assign({},op.data,{id:op.id}));}
     else if(op.op==='xoa')S.log=S.log.filter(z=>z.id!==op.id);
-    else if(op.op==='cfg'){const c=JSON.parse(JSON.stringify(op.data));if(c.acc)S.acc=c.acc;if(c.dat&&!TAB_CU)S.dat=c.dat;if(c.noi)NOI=c.noi;if(c.lam)S.lam=c.lam;if(c.xe)S.xe=c.xe;}
+    else if(op.op==='cfg'){const c=JSON.parse(JSON.stringify(op.data));if(c.acc)S.acc=c.acc;if(c.dat&&!TAB_CU)S.dat=c.dat;if(c.noi)NOI=c.noi;if(c.lam)S.lam=c.lam;if(c.xe)S.xe=c.xe;if(c.tra)S.tra=c.tra;}
   }
 }
 function luuCfg(){
   if(!DB||trangThai!=='san')return;
-  const now=JSON.stringify({acc:S.acc,dat:S.dat.map(({_r,...d})=>d),noi:NOI,lam:S.lam,xe:S.xe});
+  const now=JSON.stringify({acc:S.acc,dat:S.dat.map(({_r,...d})=>d),noi:NOI,lam:S.lam,xe:S.xe,tra:S.tra});
   if(now===cfgDaLuu)return;
   cfgDaLuu=now;
   day({op:'cfg',data:JSON.parse(now)});
@@ -2037,7 +2075,7 @@ async function tai(lanDau){
     daTai=sig;DB=true;
     if(r.cfg){
       apCfg(r.cfg);CFG_DAU=r.cfg.dau||'';
-      cfgDaLuu=JSON.stringify({acc:S.acc,dat:S.dat,noi:NOI,lam:S.lam,xe:S.xe});
+      cfgDaLuu=JSON.stringify({acc:S.acc,dat:S.dat,noi:NOI,lam:S.lam,xe:S.xe,tra:S.tra});
       const coTab=r.tabs&&r.tabs[TAB_SO];
       if(coTab)docTabCu(r.tabs);else TAB_CU=null;
       S.log=coTab?tronSo(r.tabs[TAB_SO]):(r.log||[]);
@@ -2272,8 +2310,8 @@ function capNhatLam(){
   HANG=HANG.filter(o=>o===dangOp||!(o.op==='dat'&&o.tab===TAB_LAM));
   day({op:'dat',tab:TAB_LAM,xoa:true,values:v,dong:{hang:1},kieu});
 }
-/* "Dầu · Phí" tab, written whole by the app like "Làm ăn": each month by bus with fuel and road fees, and to its right
-   every payment. The monthly table keeps its columns to itself, so each of them holds one kind of value and a CSV read
+/* "Dầu · Phí" tab, written whole by the app like "Làm ăn": each month by bus with fuel and road fees, then the
+   payments to the station (what is still unpaid on their first row), then every entry. The monthly table keeps its columns to itself, so each of them holds one kind of value and a CSV read
    of the tab (the phone widget) gets every number. */
 const TAB_DX='Dầu · Phí';
 const cotA1=c=>{let s='';for(c++;c>0;c=Math.floor((c-1)/26))s=String.fromCharCode(65+(c-1)%26)+s;return s;};
@@ -2286,15 +2324,18 @@ function capNhatDx(){
   const trai=[['Tháng',...S.xe.map(x=>x.ten),'Dầu','Phí đường','Tổng'],
     ...months.map(mm=>[mm.slice(5)+'/'+mm.slice(0,4),...S.xe.map(x=>o(mm,x.id)),o(mm,null,'dau'),o(mm,null,'phi'),o(mm,null)]),
     ['Tổng',...S.xe.map(x=>o(null,x.id)),o(null,null,'dau'),o(null,null,'phi'),o(null,null)]];
+  const chua=dxChua(), tu=dxTu(), tras=[...S.tra].sort((a,b)=>b.ngay.localeCompare(a.ngay)||b.ts-a.ts);
+  const giua=[['Thanh toán','Dầu','Phí đường','Tổng'],['Chưa trả'+(tu?' từ '+dmy(tu):''),dxCong(chua,null,'dau'),dxCong(chua,null,'phi'),dxCong(chua)],...tras.map(t=>[dmy(t.ngay),t.d,t.p,t.d+t.p])];
   const phai=[['Ngày','Xe','Khoản','Số tiền','Lấy từ','Ghi chú'],...es.map(e=>[dmy(e.ngay),xeTen(e.xe),DXL[dxLoai(e)],e.tien,nameOf(e.tu),e.ghichu||''])];
-  const wt=n+4, c2=wt+1, cao=Math.max(trai.length,phai.length);
-  const v=Array.from({length:cao},(_,i)=>[...(trai[i]||Array(wt).fill('')),'',...phai[i]||Array(6).fill('')]);
+  const wt=n+4, cg=wt+1, c2=wt+6, cao=Math.max(trai.length,giua.length,phai.length);
+  const v=Array.from({length:cao},(_,i)=>[...(trai[i]||Array(wt).fill('')),'',...(giua[i]||Array(4).fill('')),'',...(phai[i]||Array(6).fill(''))]);
   const sig=JSON.stringify(v);
   let cu='';try{cu=localStorage.getItem('st-dx')||'';}catch(e){}
   if(sig===cu)return;
   try{localStorage.setItem('st-dx',sig);}catch(e){}
   const rt=trai.length, L=cotA1, cT=L(wt-1), cN=L(c2), cTien=L(c2+3);
   const kieu=[{a1:'A1:'+cT+'1',dam:true},{a1:'A2:A'+rt,so:'@'},{a1:'B2:'+cT+rt,so:'#,##0'},{a1:'A'+rt+':'+cT+rt,dam:true},{a1:cN+'1:'+L(c2+5)+'1',dam:true}];
+  const rg=giua.length;kieu.push({a1:L(cg)+'1:'+L(cg+3)+'2',dam:true},{a1:L(cg)+'2:'+L(cg)+rg,so:'@'},{a1:L(cg+1)+'2:'+L(cg+3)+rg,so:'#,##0'});
   if(es.length)kieu.push({a1:cN+'2:'+L(c2+1)+(es.length+1),so:'@'},{a1:cTien+'2:'+cTien+(es.length+1),so:'#,##0'});
   HANG=HANG.filter(q=>q===dangOp||!(q.op==='dat'&&q.tab===TAB_DX));
   day({op:'dat',tab:TAB_DX,xoa:true,values:v,dong:{hang:1},kieu});
