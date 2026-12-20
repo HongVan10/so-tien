@@ -642,6 +642,17 @@ button.the-nut:active{background:var(--surface-2)}
 [data-skin="dem"] .btn{font-weight:600}
 [data-skin="dem"] .item .nm{font-weight:500}
 [data-skin="dem"] .item .v{font-weight:500}
+/* Cho vay: the card slides left over Sửa and Xoá */
+.vuot{position:relative;overflow:hidden;border-bottom:1px solid var(--line)}
+.vuot>.loan{position:relative;z-index:1;border-bottom:0;background:var(--surface);touch-action:pan-y;transition:transform .2s ease}
+.vuot.keo>.loan{transition:none}
+.vuot-nut{position:absolute;inset:0 0 0 auto;display:flex}
+.vuot:not(.mo):not(.keo) .vuot-nut{visibility:hidden}
+.vuot-nut button{width:84px;font-weight:600;font-size:15px}
+.vuot-nut [data-vsua]{background:var(--surface-2);color:var(--ink)}
+.vuot-nut [data-vxoa]{background:var(--c-no);color:#2A1530}
+.vuot-nut [data-vxoa].armed{font-weight:700;text-decoration:underline;text-underline-offset:3px}
+@media (prefers-reduced-motion:reduce){.vuot>.loan{transition:none}}
 /* night skin: no sideways tab strip anywhere */
 [data-skin="dem"] .tabs{display:none}
 .menu-nut,.ben-nen{display:none}
@@ -1349,9 +1360,69 @@ function vVay(T){
   const cards=nguoiL().map(a=>{
     const L=laiInfo(a,T);sum+=T.b[a.id];if(L)chua+=L.tong-L.da;
     const nv=ngayVayOf(a), meta=[nv?'Vay '+dmy(nv).slice(0,5):'',a.lai?shortU(a.lai)+'/ngày/100tr':''].filter(Boolean).join(' · ');
-    return `<button type="button" class="loan" data-acc="${a.id}"><span class="loan-a"><span>${esc(a.ten)}</span><b class="${T.b[a.id]===0?'zero':''}">${fmt(T.b[a.id])}</b></span>${meta?`<span class="note">${meta}</span>`:''}${L?`<span class="trio"><span><small>Lãi tới nay</small><b>${fmt(L.tong)}</b></span><span><small>Đã thu lãi</small><b>${fmt(L.da)}</b></span><span><small>Phải trả</small><b>${fmt(L.phai)}</b></span></span>`:''}</button>`;
+    return `<div class="vuot"><div class="vuot-nut"><button type="button" data-vsua="${a.id}">Sửa</button><button type="button" data-vxoa="${a.id}">Xoá</button></div><button type="button" class="loan" data-acc="${a.id}"><span class="loan-a"><span>${esc(a.ten)}</span><b class="${T.b[a.id]===0?'zero':''}">${fmt(T.b[a.id])}</b></span>${meta?`<span class="note">${meta}</span>`:''}${L?`<span class="trio"><span><small>Lãi tới nay</small><b>${fmt(L.tong)}</b></span><span><small>Đã thu lãi</small><b>${fmt(L.da)}</b></span><span><small>Phải trả</small><b>${fmt(L.phai)}</b></span></span>`:''}</button></div>`;
   }).join('');
   return `<section class="sum" data-c="vay"><div class="sum-top"><span class="hero-lbl">Cho vay</span>${plus('vay')}</div><div class="sum-num">${fmt(sum)}</div>${chua?`<div class="sum-sub"><span>Lãi chưa thu</span><b>${fmt(chua)}</b></div>`:''}</section><div class="card">${cards}<button type="button" class="item add" data-add="vay">+ Thêm</button></div>`;
+}
+
+/* Swipe a borrower card left to show Sửa and Xoá; a tap anywhere else, or on the card, puts it back */
+const VUOT_W=168;
+let VUOT=null, VUOT_CHAN=false;
+function dongVuot(giu){
+  document.querySelectorAll('.vuot.mo').forEach(v=>{
+    if(v===giu)return;
+    v.classList.remove('mo');v.querySelector('.loan').style.transform='';
+    const x=v.querySelector('[data-vxoa]');x.classList.remove('armed');x.textContent='Xoá';
+  });
+}
+document.addEventListener('pointerdown',e=>{
+  VUOT_CHAN=false;
+  const v=e.target.closest('.vuot');
+  if(!v||!v.classList.contains('mo'))dongVuot(v);
+  if(!v||!e.target.closest('.loan'))return;
+  VUOT={v,id:e.pointerId,x0:e.clientX,y0:e.clientY,goc:v.classList.contains('mo')?-VUOT_W:0,ngang:null,x:0};
+});
+document.addEventListener('pointermove',e=>{
+  const g=VUOT;if(!g||e.pointerId!==g.id)return;
+  const dx=e.clientX-g.x0, dy=e.clientY-g.y0;
+  if(g.ngang===null){if(Math.abs(dx)<8&&Math.abs(dy)<8)return;g.ngang=Math.abs(dx)>Math.abs(dy);if(g.ngang){g.v.classList.add('keo');dongVuot(g.v);}}
+  if(!g.ngang)return;
+  g.x=Math.max(-VUOT_W,Math.min(0,g.goc+dx));
+  g.v.querySelector('.loan').style.transform=`translateX(${g.x}px)`;
+});
+const thaVuot=e=>{
+  const g=VUOT;if(!g||e.pointerId!==g.id)return;
+  VUOT=null;if(!g.ngang)return;
+  VUOT_CHAN=true;
+  const mo=g.x<-VUOT_W/2;
+  g.v.classList.remove('keo');g.v.classList.toggle('mo',mo);
+  g.v.querySelector('.loan').style.transform=mo?`translateX(${-VUOT_W}px)`:'';
+};
+document.addEventListener('pointerup',thaVuot);
+document.addEventListener('pointercancel',thaVuot);
+/* Remove a borrower: their entries go and so do their rows in the Vay table. A money account those entries moved
+   gets one adjustment back, so only Cho vay changes. */
+function xoaNguoi(a){
+  const id=a.id, es=S.log.filter(e=>e.tu===id||e.toi===id||e.acc===id||e.nguoi===id), bu=new Map();
+  for(const e of es)for(const x of S.acc)if(x.id!==id){const d=delta(e,x);if(d)bu.set(x.id,(bu.get(x.id)||0)+d);}
+  const bo1=new Set(es.map(e=>e.id));
+  S.log=S.log.filter(e=>!bo1.has(e.id));
+  for(const k of bo1)day({op:'xoa',id:k});
+  for(const [acc,chenh] of bu)if(chenh){
+    const e={id:nid(),loai:'chinh',ngay:isoToday(),acc,chenh,ghichu:'Xoá '+a.ten,ts:Date.now()};
+    S.log.push(e);const body=JSON.parse(JSON.stringify(e));delete body.id;day({op:'ghi',id:e.id,data:body});
+  }
+  const vy=TAB_CU&&TAB_CU[T_VAY];
+  if(vy){
+    const ten=new Set([bo(a.ten).trim(),...(a.alias||[])]);let cur=null;
+    for(let row=2;row<VAY_T;row++){
+      const r=vy[row-1]||[], t=chu(r[0]);
+      if(t)cur=bo(t).trim();else if(soO(r[1])==null)continue;
+      if(cur&&ten.has(cur)){viet(T_VAY,row,1,[['','','','']]);viet(T_VAY,row,8,[['','','','']]);}
+    }
+  }
+  S.acc=S.acc.filter(x=>x.id!==id);VAY_DONG.delete(id);VAY_NGAY.delete(id);VAY_TAY.delete(id);VAY_GOC.delete(id);
+  render();sauThaoTac();
 }
 
 /* ---------- Tab: Lãi — one card per person. A loan counts interest day by day (no due date), with Đã trả lãi and
@@ -1850,18 +1921,20 @@ function suaVay(a){
   const cu=a.lai||0, conGoc=totals().b[a.id];
   const dau=moDau(a), nv=ngayVayOf(a), coNgay=!!a.so||!!dau;
   const motCho=!!dau&&dau.viec==='chovay'&&S.log.filter(e=>e.viec==='chovay'&&e.toi===a.id).length===1;
-  const gocOf=v=>motCho?v.fsTien:conGoc, laiOf=(st,v)=>laiNhap(st.dv,v.fsLai,gocOf(v));
+  const goc=!motCho&&TAB_CU&&TAB_CU[T_VAY]&&VAY_TAY.has(a.id)?VAY_GOC.get(a.id):0;
+  const gocOf=v=>motCho||goc?v.fsTien:conGoc, laiOf=(st,v)=>laiNhap(st.dv,v.fsLai,gocOf(v));
   moForm({title:'Sửa · '+esc(a.ten),st:{dv:'u'},f:[
     {t:'html',id:'fsPhieu',ve:(st,v)=>phieuVay(a.ten,gocOf(v),coNgay?v.fsNgay:nv,laiOf(st,v))},
-    ...(motCho?[{t:'tien',id:'fsTien',lbl:'Số tiền gốc',val:fmt(dau.tien)}]:[]),
+    ...(motCho?[{t:'tien',id:'fsTien',lbl:'Số tiền gốc',val:fmt(dau.tien)}]:goc?[{t:'tien',id:'fsTien',lbl:'Số tiền',val:fmt(conGoc)}]:[]),
     {t:'seg',k:'dv',lbl:'Lãi',opts:DV_LAI},
     {t:'tien',id:'fsLai',sat:true,val:cu?fmt(cu):'',duoi:(st,v)=>doiLai(st.dv,v.fsLai,gocOf(v))},
     ...(coNgay?[{t:'date',id:'fsNgay',lbl:'Ngày vay',val:nv}]:[])
   ],
-  ok:(st,v)=>!Number.isNaN(v.fsLai)&&(!motCho||v.fsTien>0)&&(laiOf(st,v)!==cu||(coNgay&&v.fsNgay!==nv)||(motCho&&v.fsTien!==dau.tien)),
+  ok:(st,v)=>!Number.isNaN(v.fsLai)&&(!(motCho||goc)||v.fsTien>0)&&(laiOf(st,v)!==cu||(coNgay&&v.fsNgay!==nv)||(motCho&&v.fsTien!==dau.tien)||(!!goc&&v.fsTien!==conGoc)),
   save:(st,v)=>{
     const r=laiOf(st,v);
     if(r!==cu){if(r)a.lai=r;else delete a.lai;ghiLaiVay(a);}
+    if(goc&&v.fsTien!==conGoc){const d=v.fsTien-conGoc;a.so+=d;viet(T_VAY,goc,2,[[(soO((TAB_CU[T_VAY][goc-1]||[])[1])||0)+d]]);}
     if(dau){
       const doi=v.fsNgay!==dau.ngay||(motCho&&v.fsTien!==dau.tien);
       dau.ngay=v.fsNgay;if(motCho)dau.tien=v.fsTien;
@@ -2510,6 +2583,9 @@ document.querySelector('.wrap').addEventListener('click',e=>{
   const dt=e.target.closest('[data-dat]');if(dt){openDat(+dt.dataset.dat);return;}
   const lm=e.target.closest('[data-lam]');if(lm){openLam(lm.dataset.lam);return;}
   const dxXe=e.target.closest('[data-xe]');if(dxXe){openXe(dxXe.dataset.xe);return;}
+  const vs=e.target.closest('[data-vsua]');if(vs){const a=get(vs.dataset.vsua);dongVuot();if(a)suaVay(a);return;}
+  const vx=e.target.closest('[data-vxoa]');if(vx){if(!vx.classList.contains('armed')){vx.classList.add('armed');vx.textContent='Xoá luôn';return;}const a=get(vx.dataset.vxoa);if(a){xoaNguoi(a);toast('Đã xoá');}return;}
+  const vl=e.target.closest('.vuot>.loan');if(vl&&(VUOT_CHAN||vl.parentNode.classList.contains('mo'))){VUOT_CHAN=false;dongVuot();return;}
   const it=e.target.closest('[data-acc]');if(it){openAcc(it.dataset.acc);return;}
   const ad=e.target.closest('[data-add]');if(ad){openAdd(ad.dataset.add);return;}
   const lg=e.target.closest('[data-log]');if(lg)openLog(lg.dataset.log);
@@ -2732,7 +2808,7 @@ async function tai(lanDau){
    Rows the app writes carry its Mã; those are kept in step with the app. */
 const T_CT='Chi tiết', T_XN='Xây nhà', T_VAY='Vay', T_DAU='Đầu tư', T_TQ='Tổng quan';
 const TABS_CU=[T_CT,T_XN,T_VAY,T_DAU,T_TQ];
-let TAB_CU=null, NOI={ct:{}}, VAY_T=0, VAY_DONG=new Map(), VAY_NGAY=new Map(), VAY_TAY=new Set(); // loan id → the Vay row holding its rate (column D) / its loan date (column C); loans with rows the owner typed
+let TAB_CU=null, NOI={ct:{}}, VAY_T=0, VAY_DONG=new Map(), VAY_NGAY=new Map(), VAY_TAY=new Set(), VAY_GOC=new Map(); // loan id → the Vay row holding its rate (column D) / its loan date (column C); loans with rows the owner typed
 const chu=v=>String(v??'').trim();
 const soO=v=>{if(typeof v==='number')return v;const s=chu(v);if(!s||s.startsWith('='))return null;const d=s.replace(/[^\d]/g,'');return d?(/^[-−]/.test(s)?-1:1)*parseInt(d,10):null;};
 const isoTuDmy=v=>{const m=chu(v).match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);return m?m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'):null;};
@@ -2793,21 +2869,21 @@ function docTabCu(tabs){
         cur=bo(ten).trim();if(!nhom.has(cur))nhom.set(cur,{ten,so:0,ngay:null,lai:null,dong:row,dongNgay:row,tay:false});
         const g=nhom.get(cur);
         if(!app){
-          g.tay=true;if(b!=null)g.so+=b;
+          g.tay=true;if(b!=null){g.so+=b;if(!g.goc)g.goc=row;}
           const d=isoTuDmy(r[2]);if(d&&(!g.ngay||d<g.ngay)){g.ngay=d;g.dongNgay=row;}
         }
         const l=soO(r[3]);if(l!=null&&g.lai==null){g.lai=l;g.dong=row;}
-      }else if(cur&&b!=null){const g=nhom.get(cur);g.so+=b;g.tay=true;}
+      }else if(cur&&b!=null){const g=nhom.get(cur);g.so+=b;g.tay=true;if(!g.goc)g.goc=row;}
     }
     const vays=S.acc.filter(a=>a.nhom==='vay');
     for(const a of vays)a.so=0;
-    VAY_DONG=new Map();VAY_NGAY=new Map();VAY_TAY=new Set();
+    VAY_DONG=new Map();VAY_NGAY=new Map();VAY_TAY=new Set();VAY_GOC=new Map();
     for(const [k,g] of nhom){
       let a=vays.find(x=>bo(x.ten).trim()===k)||vays.find(x=>(x.alias||[]).includes(k));
       if(!a){if(!g.tay)continue;a={id:'v'+uid(),ten:g.ten,nhom:'vay',so:0};S.acc.push(a);vays.push(a);}
       a.so=g.so;if(g.ngay)a.ngayVay=g.ngay;if(g.lai!=null)a.lai=g.lai;
       VAY_DONG.set(a.id,g.dong);
-      if(g.tay){VAY_NGAY.set(a.id,g.dongNgay);VAY_TAY.add(a.id);}
+      if(g.tay){VAY_NGAY.set(a.id,g.dongNgay);VAY_TAY.add(a.id);if(g.goc)VAY_GOC.set(a.id,g.goc);}
     }
   }
 }
